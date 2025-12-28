@@ -2,34 +2,21 @@
 //  ColorPalette.swift
 //  Moodlet
 //
+//  Note: Brand colors (moodletPrimary, moodletAccent, moodletBackground, moodletSurface,
+//  moodletTextPrimary, moodletTextSecondary, moodletTextTertiary) are auto-generated
+//  by Xcode from the Asset Catalog color sets in Colors/. They automatically adapt
+//  to dark mode.
+//
 
 import SwiftUI
 
 extension Color {
-    // MARK: - Brand Colors
-
-    /// Primary brand color - Sea Green (#2e8b57)
-    static let moodletPrimary = Color(hex: "2e8b57")
-
-    /// Secondary/Accent color - Bronze (#b08d57)
-    static let moodletAccent = Color(hex: "b08d57")
+    // MARK: - Legacy (kept for mood colors that don't need dark mode variants)
 
     /// Dark text/elements - Charcoal (#393d3f)
     static let moodletDark = Color(hex: "393d3f")
 
-    /// Background color - Light Lavender (#f3eff5)
-    static let moodletBackground = Color(hex: "f3eff5")
-
-    /// Surface color - Pure White (#fcfffc)
-    static let moodletSurface = Color(hex: "fcfffc")
-
-    // MARK: - Semantic Colors
-
-    static let moodletTextPrimary = Color.moodletDark
-    static let moodletTextSecondary = Color.moodletDark.opacity(0.7)
-    static let moodletTextTertiary = Color.moodletDark.opacity(0.5)
-
-    // MARK: - Hex Initializer
+    // MARK: - Hex Initializer (for mood colors)
 
     init(hex: String) {
         let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)

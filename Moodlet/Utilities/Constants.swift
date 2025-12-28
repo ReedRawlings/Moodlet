@@ -97,20 +97,21 @@ enum NotificationMessages {
 // MARK: - Journal Prompts
 
 enum JournalPrompts {
-    static let prompts = [
-        "What's on your mind?",
-        "What influenced your mood today?",
-        "One thing you noticed about yourself",
-        "What are you grateful for right now?",
-        "What's something that made you smile?",
-        "What's been challenging lately?",
-        "How are you taking care of yourself?",
-        "What's one small win from today?",
-        "What are you looking forward to?",
-        "How did you show up for yourself today?"
+    // Sentence starters to help with the cold start problem
+    static let starters = [
+        "I am grateful for",
+        "I feel this way because",
+        "I am looking forward to",
+        "Today I noticed",
+        "Something that made me smile was",
+        "Right now I need",
+        "I'm proud of myself for",
+        "One thing on my mind is",
+        "I took care of myself by",
+        "A small win today was"
     ]
 
     static func randomPrompts(count: Int = 3) -> [String] {
-        Array(prompts.shuffled().prefix(count))
+        Array(starters.shuffled().prefix(count))
     }
 }

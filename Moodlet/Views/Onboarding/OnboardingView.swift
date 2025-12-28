@@ -14,15 +14,16 @@ struct OnboardingView: View {
     @State private var currentStep: OnboardingStep = .companion
     @State private var selectedSpecies: CompanionSpecies = .cat
     @State private var companionName: String = ""
-    @State private var selectedPronouns: Pronouns = .they
     @FocusState private var isNameFocused: Bool
 
     // Notification settings
     @State private var enableNotifications: Bool = true
-    @State private var morningReminderEnabled: Bool = true
-    @State private var eveningReminderEnabled: Bool = true
-    @State private var morningTime = Calendar.current.date(from: DateComponents(hour: 9, minute: 0)) ?? Date()
-    @State private var eveningTime = Calendar.current.date(from: DateComponents(hour: 20, minute: 0)) ?? Date()
+    @State private var notificationTimes: [Date] = [
+        Calendar.current.date(from: DateComponents(hour: 9, minute: 0)) ?? Date(),
+        Calendar.current.date(from: DateComponents(hour: 20, minute: 0)) ?? Date()
+    ]
+
+    private let maxNotificationTimes = 5
 
     private enum OnboardingStep {
         case companion
@@ -110,6 +111,7 @@ struct OnboardingView: View {
 
                         TextField("Enter a name", text: $companionName)
                             .textFieldStyle(.plain)
+                            .foregroundStyle(Color.moodletTextPrimary)
                             .padding()
                             .background(Color.moodletSurface)
                             .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.cornerRadius))
@@ -118,26 +120,6 @@ struct OnboardingView: View {
                                     .stroke(Color.moodletPrimary.opacity(0.3), lineWidth: 1)
                             )
                             .focused($isNameFocused)
-                    }
-
-                    // Pronouns Selection
-                    VStack(spacing: MoodletTheme.spacing) {
-                        Text("Choose their pronouns")
-                            .font(.headline)
-                            .foregroundStyle(Color.moodletTextPrimary)
-
-                        HStack(spacing: MoodletTheme.spacing) {
-                            ForEach(Pronouns.allCases) { pronoun in
-                                PronounButton(
-                                    pronoun: pronoun,
-                                    isSelected: selectedPronouns == pronoun
-                                ) {
-                                    withAnimation(.spring(response: 0.3)) {
-                                        selectedPronouns = pronoun
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
                 .padding()
@@ -204,57 +186,7 @@ struct OnboardingView: View {
                     }
 
                     if enableNotifications {
-                        // Morning Reminder
-                        VStack(spacing: MoodletTheme.spacing) {
-                            Toggle(isOn: $morningReminderEnabled) {
-                                HStack {
-                                    Image(systemName: "sunrise.fill")
-                                        .foregroundStyle(Color.orange)
-                                    Text("Morning Check-in")
-                                        .font(.headline)
-                                        .foregroundStyle(Color.moodletTextPrimary)
-                                }
-                            }
-                            .tint(Color.moodletPrimary)
-
-                            if morningReminderEnabled {
-                                DatePicker(
-                                    "Time",
-                                    selection: $morningTime,
-                                    displayedComponents: .hourAndMinute
-                                )
-                                .datePickerStyle(.compact)
-                            }
-                        }
-                        .padding()
-                        .background(Color.moodletSurface)
-                        .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.cornerRadius))
-
-                        // Evening Reminder
-                        VStack(spacing: MoodletTheme.spacing) {
-                            Toggle(isOn: $eveningReminderEnabled) {
-                                HStack {
-                                    Image(systemName: "moon.fill")
-                                        .foregroundStyle(Color.indigo)
-                                    Text("Evening Check-in")
-                                        .font(.headline)
-                                        .foregroundStyle(Color.moodletTextPrimary)
-                                }
-                            }
-                            .tint(Color.moodletPrimary)
-
-                            if eveningReminderEnabled {
-                                DatePicker(
-                                    "Time",
-                                    selection: $eveningTime,
-                                    displayedComponents: .hourAndMinute
-                                )
-                                .datePickerStyle(.compact)
-                            }
-                        }
-                        .padding()
-                        .background(Color.moodletSurface)
-                        .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.cornerRadius))
+                        notificationTimesSection
                     }
                 }
                 .padding()
@@ -293,6 +225,74 @@ struct OnboardingView: View {
         }
     }
 
+    // MARK: - Notification Times Section
+
+    @ViewBuilder
+    private var notificationTimesSection: some View {
+        VStack(spacing: MoodletTheme.spacing) {
+            HStack {
+                Text("Check-in Times")
+                    .font(.headline)
+                    .foregroundStyle(Color.moodletTextPrimary)
+                Spacer()
+                Text("\(notificationTimes.count)/\(maxNotificationTimes)")
+                    .font(.caption)
+                    .foregroundStyle(Color.moodletTextSecondary)
+            }
+
+            notificationTimesList
+
+            addTimeButton
+        }
+        .padding()
+        .background(Color.moodletSurface)
+        .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.cornerRadius))
+    }
+
+    @ViewBuilder
+    private var notificationTimesList: some View {
+        ForEach(notificationTimes.indices, id: \.self) { index in
+            makeNotificationRow(at: index)
+        }
+    }
+
+    private func makeNotificationRow(at index: Int) -> some View {
+        OnboardingNotificationTimeRow(
+            time: $notificationTimes[index],
+            icon: iconForTimeIndex(index),
+            color: colorForTimeIndex(index),
+            canRemove: notificationTimes.count > 1
+        ) {
+            removeNotificationTime(at: index)
+        }
+    }
+
+    private func removeNotificationTime(at index: Int) {
+        withAnimation {
+            _ = notificationTimes.remove(at: index)
+        }
+    }
+
+    @ViewBuilder
+    private var addTimeButton: some View {
+        if notificationTimes.count < maxNotificationTimes {
+            Button {
+                withAnimation {
+                    let newTime = Calendar.current.date(from: DateComponents(hour: 12, minute: 0)) ?? Date()
+                    notificationTimes.append(newTime)
+                }
+            } label: {
+                Label("Add Check-in Time", systemImage: "plus.circle.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.moodletPrimary)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.moodletSurface)
+                    .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.smallCornerRadius))
+            }
+        }
+    }
+
     // MARK: - Actions
 
     private func createCompanionAndContinue() {
@@ -303,7 +303,7 @@ struct OnboardingView: View {
         let companion = Companion(
             name: trimmedName,
             species: selectedSpecies,
-            pronouns: selectedPronouns,
+            pronouns: .they,
             baseColor: "2e8b57"
         )
         modelContext.insert(companion)
@@ -317,31 +317,20 @@ struct OnboardingView: View {
     private func setupNotificationsAndContinue() async {
         guard let profile = userProfile else { return }
 
-        if enableNotifications {
+        if enableNotifications && !notificationTimes.isEmpty {
             // Request permission
             let granted = await appState.notificationService.requestPermission()
 
             if granted {
-                // Build notification times array
-                var times: [Date] = []
-                if morningReminderEnabled {
-                    times.append(morningTime)
-                }
-                if eveningReminderEnabled {
-                    times.append(eveningTime)
-                }
-
                 // Schedule notifications with user's emotion preferences
-                if !times.isEmpty {
-                    try? await appState.notificationService.scheduleNotifications(
-                        times: times,
-                        emotionIds: profile.selectedEmotionIds
-                    )
-                }
+                try? await appState.notificationService.scheduleNotifications(
+                    times: notificationTimes,
+                    emotionIds: profile.selectedEmotionIds
+                )
 
                 // Save to profile
                 profile.notificationsEnabled = true
-                profile.notificationTimes = times
+                profile.notificationTimes = notificationTimes
             } else {
                 // Permission denied
                 profile.notificationsEnabled = false
@@ -356,6 +345,16 @@ struct OnboardingView: View {
         withAnimation(.easeInOut(duration: 0.3)) {
             currentStep = .premium
         }
+    }
+
+    private func iconForTimeIndex(_ index: Int) -> String {
+        let icons = ["sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.fill"]
+        return icons[index % icons.count]
+    }
+
+    private func colorForTimeIndex(_ index: Int) -> Color {
+        let colors: [Color] = [.orange, .yellow, .orange, .pink, .indigo]
+        return colors[index % colors.count]
     }
 
     private func completeOnboarding() {
@@ -423,29 +422,40 @@ struct SpeciesSelectionCard: View {
     }
 }
 
-// MARK: - Pronoun Button
+// MARK: - Onboarding Notification Time Row
 
-struct PronounButton: View {
-    let pronoun: Pronouns
-    let isSelected: Bool
-    let action: () -> Void
+struct OnboardingNotificationTimeRow: View {
+    @Binding var time: Date
+    let icon: String
+    let color: Color
+    let canRemove: Bool
+    let onRemove: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(pronoun.displayName)
-                .font(.subheadline)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(isSelected ? Color.moodletPrimary : Color.moodletSurface)
-                .foregroundStyle(isSelected ? .white : Color.moodletTextPrimary)
-                .clipShape(Capsule())
-                .overlay(
-                    Capsule()
-                        .stroke(isSelected ? Color.clear : Color.moodletPrimary.opacity(0.3), lineWidth: 1)
-                )
+        HStack {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+                .frame(width: 24)
+
+            DatePicker(
+                "",
+                selection: $time,
+                displayedComponents: .hourAndMinute
+            )
+            .labelsHidden()
+
+            Spacer()
+
+            if canRemove {
+                Button(action: onRemove) {
+                    Image(systemName: "minus.circle.fill")
+                        .foregroundStyle(Color.red)
+                }
+            }
         }
-        .buttonStyle(.plain)
+        .padding()
+        .background(Color.moodletSurface)
+        .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.smallCornerRadius))
     }
 }
 

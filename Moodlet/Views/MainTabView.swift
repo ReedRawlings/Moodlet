@@ -56,6 +56,7 @@ struct MainTabView: View {
                 SettingsView()
             }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
         .tint(.moodletPrimary)
         .overlay {
             if showMoodLogging {

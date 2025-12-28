@@ -275,35 +275,38 @@ struct MoodLoggingSheet: View {
 
     private var journalView: some View {
         VStack(alignment: .leading, spacing: MoodletTheme.spacing) {
-            // Prompts
+            // Prompts - sentence starters
             VStack(alignment: .leading, spacing: MoodletTheme.smallSpacing) {
-                Text("Prompts to consider:")
+                Text("Tap to start writing:")
                     .font(.caption)
                     .foregroundStyle(Color.moodletTextTertiary)
 
-                ForEach(journalPrompts, id: \.self) { prompt in
-                    Button {
-                        if journalNote.isEmpty {
-                            journalNote = prompt + " "
+                FlowLayout(spacing: 6) {
+                    ForEach(journalPrompts, id: \.self) { prompt in
+                        Button {
+                            if journalNote.isEmpty {
+                                journalNote = prompt + "... "
+                            } else if !journalNote.contains(prompt) {
+                                journalNote += "\n\n" + prompt + "... "
+                            }
+                        } label: {
+                            Text(prompt + "...")
+                                .font(.caption)
+                                .foregroundStyle(Color.moodletPrimary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.moodletPrimary.opacity(0.1))
+                                .clipShape(Capsule())
                         }
-                    } label: {
-                        Text(prompt)
-                            .font(.caption)
-                            .foregroundStyle(Color.moodletPrimary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Color.moodletPrimary.opacity(0.2))
-                            .clipShape(Capsule())
-                            .overlay(
-                                Capsule()
-                                    .stroke(Color.moodletPrimary.opacity(0.3), lineWidth: 1)
-                            )
+                        .buttonStyle(.plain)
                     }
                 }
             }
 
             // Text editor
             TextEditor(text: $journalNote)
+                .font(.body)
+                .foregroundStyle(Color.moodletTextPrimary)
                 .frame(minHeight: 120)
                 .padding(MoodletTheme.smallSpacing)
                 .background(Color.moodletSurface)

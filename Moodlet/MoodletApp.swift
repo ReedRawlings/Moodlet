@@ -12,13 +12,7 @@ struct MoodletApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Companion.self,
-            MoodEntry.self,
-            UserProfile.self,
-            Accessory.self,
-            Background.self
-        ])
+        let schema = Schema(versionedSchema: SchemaV2.self)
 
         let modelConfiguration = ModelConfiguration(
             schema: schema,
@@ -27,7 +21,11 @@ struct MoodletApp: App {
         )
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try ModelContainer(
+                for: schema,
+                migrationPlan: MoodletMigrationPlan.self,
+                configurations: [modelConfiguration]
+            )
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
