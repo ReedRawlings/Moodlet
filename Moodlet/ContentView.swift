@@ -8,6 +8,7 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.appState) private var appState
     @Query private var userProfiles: [UserProfile]
     @Query private var companions: [Companion]
 
@@ -20,11 +21,37 @@ struct ContentView: View {
     }
 
     var body: some View {
-        if hasCompletedOnboarding && hasCompanion {
-            MainTabView()
-        } else {
-            OnboardingView()
+        Group {
+            if appState.isDeletingAllData {
+                // Every screen that showed a model is gone before this runs.
+                ProgressView("Deleting your data…")
+                    .task { deleteAllData() }
+            } else if hasCompletedOnboarding && hasCompanion {
+                MainTabView()
+            } else {
+                OnboardingView()
+            }
         }
+        .alert("Couldn't delete your data", isPresented: Binding(
+            get: { appState.deleteAllDataError != nil },
+            set: { if !$0 { appState.deleteAllDataError = nil } }
+        )) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(appState.deleteAllDataError ?? "")
+        }
+    }
+
+    private func deleteAllData() {
+        let service = DataService()
+        service.configure(with: modelContext)
+        do {
+            try service.deleteAllData()
+            appState.selectedTab = .home
+        } catch {
+            appState.deleteAllDataError = error.localizedDescription
+        }
+        appState.isDeletingAllData = false
     }
 }
 

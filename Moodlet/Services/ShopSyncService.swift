@@ -9,8 +9,10 @@
 import Foundation
 import SwiftData
 
-@Observable
-final class ShopSyncService {
+// A stateless struct, not a class: with default MainActor isolation a class
+// gets an executor-hopping deinit, which aborted (malloc "pointer being freed
+// was not allocated") when the test host released an instance.
+struct ShopSyncService {
 
     /// Syncs the shop catalog to the database
     /// - Adds new accessories/backgrounds that don't exist yet

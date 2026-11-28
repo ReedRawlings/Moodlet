@@ -12,6 +12,12 @@ final class AppState {
     var selectedTab: AppTab = .home
     var showMoodLogging: Bool = false
 
+    /// Set by "Delete All Data". ContentView swaps every screen for a neutral
+    /// view first and only then deletes, because a screen still showing a
+    /// deleted model crashes SwiftData ("backing data was detached").
+    var isDeletingAllData: Bool = false
+    var deleteAllDataError: String?
+
     /// Emotion pre-selected from notification quick action (nil = show full picker)
     var pendingNotificationEmotion: EmotionOption?
 

@@ -200,17 +200,31 @@ final class DataService {
 
     // MARK: - Delete All Data
 
-    func deleteAllData() {
+    /// Deletes every row of every model (mood entries, journal notes,
+    /// experiments, companion, profile, shop items), then recreates the empty
+    /// profile and shop catalogue a fresh install has, so the app returns to
+    /// onboarding. Every model in the current schema must be listed here.
+    func deleteAllData() throws {
         guard let context = modelContext else { return }
 
-        do {
-            try context.delete(model: MoodEntry.self)
-            try context.delete(model: Companion.self)
-            try context.delete(model: UserProfile.self)
-            try context.delete(model: Accessory.self)
-            try context.delete(model: Background.self)
-        } catch {
-            print("Error deleting data: \(error)")
+        // Fetch and delete row by row so relationship delete rules run and the
+        // live @Query views see the changes immediately.
+        try deleteAll(MoodEntry.self, in: context)
+        try deleteAll(MoodExperiment.self, in: context)
+        try deleteAll(Companion.self, in: context)
+        try deleteAll(UserProfile.self, in: context)
+        try deleteAll(Accessory.self, in: context)
+        try deleteAll(Background.self, in: context)
+        try context.save()
+
+        context.insert(UserProfile())
+        ShopSyncService().syncCatalog(context: context)
+        try context.save()
+    }
+
+    private func deleteAll<T: PersistentModel>(_ type: T.Type, in context: ModelContext) throws {
+        for object in try context.fetch(FetchDescriptor<T>()) {
+            context.delete(object)
         }
     }
 }

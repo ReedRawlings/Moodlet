@@ -674,6 +674,7 @@ struct NotificationTimeRow: View {
 // MARK: - Data Management View
 
 struct DataManagementView: View {
+    @Environment(\.appState) private var appState
     @State private var showingDeleteConfirmation = false
 
     var body: some View {
@@ -702,11 +703,12 @@ struct DataManagementView: View {
         .alert("Delete All Data?", isPresented: $showingDeleteConfirmation) {
             Button("Cancel", role: .cancel) { }
             Button("Delete", role: .destructive) {
-                // Delete all data
+                appState.isDeletingAllData = true
             }
         } message: {
             Text("This will permanently delete all your data. This action cannot be undone.")
         }
+
     }
 }
 

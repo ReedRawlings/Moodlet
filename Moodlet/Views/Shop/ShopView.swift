@@ -255,8 +255,7 @@ struct AccessoryGridView: View {
             ForEach(accessories) { accessory in
                 AccessoryItemCard(
                     accessory: accessory,
-                    isOwned: userProfile?.hasUnlockedAccessory(accessory.id) ?? false,
-                    isPremiumUser: StoreKitManager.shared.isPremium
+                    isOwned: userProfile?.hasUnlockedAccessory(accessory.id) ?? false
                 ) {
                     onSelect(accessory)
                 }
@@ -282,8 +281,7 @@ struct BackgroundGridView: View {
             ForEach(backgrounds) { background in
                 BackgroundItemCard(
                     background: background,
-                    isOwned: userProfile?.hasUnlockedBackground(background.id) ?? false,
-                    isPremiumUser: StoreKitManager.shared.isPremium
+                    isOwned: userProfile?.hasUnlockedBackground(background.id) ?? false
                 ) {
                     onSelect(background)
                 }
@@ -297,12 +295,7 @@ struct BackgroundGridView: View {
 struct AccessoryItemCard: View {
     let accessory: Accessory
     let isOwned: Bool
-    let isPremiumUser: Bool
     let action: () -> Void
-
-    private var isLocked: Bool {
-        accessory.isPremiumOnly && !isPremiumUser
-    }
 
     var body: some View {
         Button(action: action) {
@@ -325,14 +318,6 @@ struct AccessoryItemCard: View {
                             }
                             Spacer()
                         }
-                    }
-
-                    if isLocked {
-                        Color.black.opacity(0.3)
-                            .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.smallCornerRadius))
-
-                        Image(systemName: "lock.fill")
-                            .foregroundStyle(.white)
                     }
                 }
 
@@ -370,12 +355,7 @@ struct AccessoryItemCard: View {
 struct BackgroundItemCard: View {
     let background: Background
     let isOwned: Bool
-    let isPremiumUser: Bool
     let action: () -> Void
-
-    private var isLocked: Bool {
-        background.isPremiumOnly && !isPremiumUser
-    }
 
     var body: some View {
         Button(action: action) {
@@ -400,14 +380,6 @@ struct BackgroundItemCard: View {
                             }
                             Spacer()
                         }
-                    }
-
-                    if isLocked {
-                        Color.black.opacity(0.3)
-                            .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.smallCornerRadius))
-
-                        Image(systemName: "lock.fill")
-                            .foregroundStyle(.white)
                     }
                 }
 

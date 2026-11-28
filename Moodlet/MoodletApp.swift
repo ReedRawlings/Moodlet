@@ -10,6 +10,14 @@ import UserNotifications
 @main
 struct MoodletApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        // Create the store manager at launch so the Transaction.updates
+        // listener and the first entitlement check run before any screen
+        // reads premium (Home never touches it).
+        _ = StoreKitManager.shared
+    }
 
     var sharedModelContainer: ModelContainer = {
         let schema = Schema(versionedSchema: SchemaV3.self)
@@ -40,6 +48,12 @@ struct MoodletApp: App {
                 }
         }
         .modelContainer(sharedModelContainer)
+        .onChange(of: scenePhase) { _, phase in
+            // Pick up renewals, expiries and refunds that happened while away.
+            if phase == .active {
+                Task { await StoreKitManager.shared.updateSubscriptionStatus() }
+            }
+        }
     }
 
     private func setupInitialData() {

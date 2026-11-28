@@ -148,7 +148,14 @@ struct MoodLoggingSheet: View {
         }
         .onAppear {
             applyPreSelectedEmotion()
-            experimentAnswer = runningExperiment?.answer(for: Date())
+        }
+        // runningExperiment is nil until StoreKit confirms premium, which can
+        // land after the sheet opens; load today's saved answer whenever it
+        // appears, without overwriting one the user has just tapped.
+        .onChange(of: runningExperiment?.id, initial: true) { _, _ in
+            if experimentAnswer == nil {
+                experimentAnswer = runningExperiment?.answer(for: Date())
+            }
         }
     }
 
