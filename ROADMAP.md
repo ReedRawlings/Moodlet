@@ -1,22 +1,22 @@
 # Moodlet Roadmap
 
-_Last reviewed: 2026-11-26 (from code at commit `a1bd7d2`, 2025-12-28). No commits in the 11 months since._
+_Last reviewed: 2026-11-27 (branch `claude/moodlet-premium-experiments`, pushed, not merged to `main`)._
 
 ## Status
 
 **Ship-readiness: ~55%.**
 
-**2026-11-27 premium work (uncommitted):** the "what changes your mood" experiments are built and gated by StoreKit; `StoreKitManager` handles the lifetime unlock; one paywall component lists only the experiments, reads the trial from the product, shows price, period and auto-renewal, and links Terms and Privacy; `Moodlet.storekit`, `PrivacyInfo.xcprivacy`, a crisis resources screen, schema V3, a shared scheme and a test target (23 tests) were added. Found and fixed a crash on every fresh install (SwiftData schema setup; present since V2).
+**2026-11-27 premium work (committed on `claude/moodlet-premium-experiments`, studio-reviewed):** the "what changes your mood" experiments are built and gated by StoreKit; `StoreKitManager` handles the lifetime unlock; one paywall component lists only the experiments, reads the trial from the product, shows price, period and auto-renewal, and links Terms and Privacy; `Moodlet.storekit`, `PrivacyInfo.xcprivacy`, a crisis resources screen, schema V3, a shared scheme and a test target were added. Found and fixed a crash on every fresh install (SwiftData schema setup; present since V2). Review fixes: "Delete All Data" was a stub that deleted nothing; it now deletes everything including experiments and returns to onboarding. StoreKit starts at launch and re-checks entitlements on foreground. Premium no longer unlocks any shop item.
 
-The core loop works end to end in code: onboarding (pick companion, reminders, premium upsell), multi-step mood logging (mood, emotion, activities, people, journal with prompts), points, streaks with a 48h grace period, badges, a points shop with wardrobe/equip, insights (calendar, mood vs activities/people, time of day), weekly summary with review bonus, reminder notifications with quick-log actions, CSV/JSON export, delete-all, and StoreKit 2 subscription code with restore. Schema versioning (V1 → V2) is in place. About 9.2k Swift lines, Apple frameworks only.
+The core loop works end to end in code: onboarding (pick companion, reminders, premium upsell), multi-step mood logging (mood, emotion, activities, people, journal with prompts), points, streaks with a 48h grace period, badges, a points shop with wardrobe/equip, insights (calendar, mood vs activities/people, time of day), weekly summary with review bonus, reminder notifications with quick-log actions, CSV/JSON export, delete-all, and StoreKit 2 purchases (two subscriptions plus a lifetime unlock) with restore. Schema versioning (V1 → V2 → V3) is in place. About 9.2k Swift lines, Apple frameworks only.
 
 **Owner decision 2026-11-27: one mood app, with a small charge.** moodly stays retired and is not revived as a second app. Its "what changes your mood" idea (pick one small change, log for a week or two, see whether your mood moved) comes into Moodlet as the paid part, using the math in `../moodly/Moodly/Analytics/`. **Pricing (owner decision 2026-11-27): $1.99 a month, $9.99 a year, or $19.99 once to unlock forever.** The monthly and yearly products match the IDs already in code (`com.moodlet.premium.monthly` / `.yearly`); the lifetime unlock is a new non-consumable product that `StoreKitManager` needs to treat as premium too. This replaces the PRD's $4.99 / $29.99 / $79.99. **Trial (owner decision 2026-11-27): 7-day free trial on the monthly and yearly plans; none on the lifetime unlock (a one-time purchase can't have one).** The paywall may say "7-day free trial" only once the introductory offer exists on both products in App Store Connect, in every territory. SpendLess got a "fake free trial" review for promising one that wasn't set up. Paywall copy should promise only that feature plus whatever companion art really exists.
 
 What keeps it from shipping is mostly store plumbing, content and honesty of the premium offer, not core features:
-- The premium offer is largely empty and partly broken (see blockers 1-3).
+- App Store Connect has nothing yet: no app record, products or trials (blocker 4).
+- The Terms and Privacy pages the app links to are not published yet (INBOX 14).
 - Companion art is incomplete (3 of 6 species, 10 accessories, 0 backgrounds).
-- Nothing store-side exists in the repo: no privacy manifest, no StoreKit config, placeholder privacy/terms links, no entitlements.
-- No tests, no crash reporting, no evidence of device or TestFlight testing (Unknown — confirm with owner).
+- No crash reporting, no evidence of device or TestFlight testing (Unknown — confirm with owner). Unit tests cover premium, experiments, migration and delete-all only.
 
 ## Blockers to first App Store release
 
@@ -63,9 +63,10 @@ What keeps it from shipping is mostly store plumbing, content and honesty of the
 ## Risks
 
 - **Mental-health claims (Guidelines 1.4.1, 5.1.1, 2.3):** keep copy to self-reflection and wellbeing; never claim to treat, diagnose, reduce anxiety/depression, or "improve mental health". Include a not-medical-advice note and crisis resources. Insights wording should describe correlations, not causes ("you often log Happy on days with Walks").
-- **Privacy (5.1.1, 5.1.2):** journal text and people tags are sensitive. Today everything is on-device; the PRD promise "your moods never leave your device unless you export" becomes false once iCloud sync ships, so update the policy and label then. Any analytics/crash SDK must not see entry content and must be declared. Privacy manifest currently missing.
-- **Subscription disclosure (3.1.2):** paywalls must show price, period, auto-renew terms (present), plus functional Terms of Use and Privacy Policy links (missing), and must deliver every listed benefit (currently not). Restore Purchases exists. Avoid the onboarding paywall feeling mandatory; make the dismiss control obvious.
+- **Privacy (5.1.1, 5.1.2):** journal text and people tags are sensitive. Today everything is on-device; the PRD promise "your moods never leave your device unless you export" becomes false once iCloud sync ships, so update the policy and label then. Any analytics/crash SDK must not see entry content and must be declared. Privacy manifest added 2026-11-27 (no data collected).
+- **Subscription disclosure (3.1.2):** paywalls must show price, period, auto-renew terms (present), plus functional Terms of Use and Privacy Policy links (in the app; pages unpublished), and must deliver every listed benefit (now only the experiments). Restore Purchases exists. Avoid the onboarding paywall feeling mandatory; make the dismiss control obvious.
 - **Misleading premium content (2.3.1):** listed premium items/species without art or entitlement wiring is the single most likely rejection.
 - **Gamification and wellbeing:** streak pressure can feel punitive in a mood app; the grace period and no-guilt copy help. Keep it that way.
+- **Technical debt noted in review (2026-11-27, not blocking yet):** V1 → V3 migration is untested (only V2 → V3 has a test); `MoodletApp` still calls `fatalError` if the `ModelContainer` fails to open, so a bad migration crashes on launch instead of recovering; the repo has no `.gitignore`, and a tracked `xcuserdata` plist predates the premium branch.
 - **Technical:** CloudKit migration of an already-shipped local store is harder after launch; decide sync before v1.0 if possible. iOS 26.1 minimum limits the addressable audience.
 - **AI-generated artwork** (icon file is named `Gemini_Generated_Image_…`): check licensing and visual quality before it becomes the store face of the app.

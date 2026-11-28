@@ -34,7 +34,7 @@ Moodlet is an iOS mood-tracking and journaling app with a stylized animal compan
 Xcode project only (no SPM/CocoaPods, Apple frameworks only). Open `Moodlet.xcodeproj` in Xcode 26.1+.
 
 ```bash
-# List schemes/destinations (scheme file is not committed; Xcode autogenerates "Moodlet")
+# List schemes/destinations (shared "Moodlet" scheme is committed in xcshareddata)
 xcodebuild -project Moodlet.xcodeproj -list
 
 # Build (pick any installed iOS 26 simulator, e.g. iPhone 17 / iPhone 16)
@@ -47,7 +47,7 @@ Tests (`MoodletTests/`, unit-test target hosted in the app; shared scheme commit
 xcodebuild -project Moodlet.xcodeproj -scheme Moodlet -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-`PremiumPurchaseTests` buys each product with `SKTestSession` against `Moodlet.storekit`; `MoodExperimentAnalyzerTests` covers the experiment maths and thresholds; `SchemaMigrationTests` opens a V2 store with the current schema.
+`PremiumPurchaseTests` buys each product with `SKTestSession` against `Moodlet.storekit`; `MoodExperimentAnalyzerTests` covers the experiment maths and thresholds; `SchemaMigrationTests` opens a V2 store with the current schema; `DeleteAllDataTests` checks "Delete All Data" leaves no user records.
 
 ## Architecture
 
@@ -58,9 +58,9 @@ Views (@Query, @Environment(\.modelContext)) → Services (plain classes, mostly
 ```
 
 - **App/** `AppState` (observable UI state, passed via `\.appState` environment; handles notification quick-actions), `DependencyContainer` (singleton service locator, `DependencyContainer.shared`)
-- **MoodletApp.swift** builds the `ModelContainer` from `SchemaV2` + `MoodletMigrationPlan`, creates the `UserProfile` if missing, and runs `ShopSyncService.syncCatalog` on every launch. `AppDelegate` is the `UNUserNotificationCenterDelegate`.
+- **MoodletApp.swift** builds the `ModelContainer` from `SchemaV3` + `MoodletMigrationPlan`, creates the `UserProfile` if missing, runs `ShopSyncService.syncCatalog` on every launch, creates `StoreKitManager.shared` in `init` (so the transaction listener runs from launch) and re-checks entitlements whenever the scene becomes active. `AppDelegate` is the `UNUserNotificationCenterDelegate`.
 - **ContentView** shows `OnboardingView` until `UserProfile.onboardingCompleted` and a `Companion` exists, then `MainTabView` (Home, Insights, Shop, Settings; iOS 26 `Tab` API).
-- **Models/** SwiftData `@Model`: `MoodEntry`, `UserProfile`, `Companion`, `Accessory`, `Background`. Plain types: `Mood`, `CompanionSpecies`, `Pronouns`, `AccessoryCategory`, `Badge` (enum), `EmotionOption`/`ActivityOption`/`PeopleOption` (`CheckInOptions.swift`), `ShopCatalog` (source of truth for shop items), `SchemaVersions.swift`, `MigrationPlan.swift`.
+- **Models/** SwiftData `@Model`: `MoodEntry`, `UserProfile`, `Companion`, `Accessory`, `Background`, `MoodExperiment`. Plain types: `Mood`, `CompanionSpecies`, `Pronouns`, `AccessoryCategory`, `Badge` (enum), `EmotionOption`/`ActivityOption`/`PeopleOption` (`CheckInOptions.swift`), `ShopCatalog` (source of truth for shop items), `SchemaVersions.swift`, `MigrationPlan.swift`.
 - **Services/** `DataService` (CRUD, purchases with points, equip), `PointsService`, `StreakService`, `BadgeService`, `NotificationService` (scheduled reminders with per-emotion quick-action buttons), `ExportService` (CSV + JSON to temp file), `ShopSyncService` (upserts `ShopCatalog` into SwiftData), `StoreKitManager` (StoreKit 2, singleton `StoreKitManager.shared`; `isPremium` = active subscription or lifetime unlock; the only source of premium), `MoodExperimentAnalyzer` (experiment maths ported from `../moodly/Moodly/Analytics/`, thresholds in `ExperimentThresholds`, all user-facing wording in `ExperimentFormat`).
 - **Views/** `Home/` (companion card, `MoodLoggingSheet` multi-step overlay: mood → emotion → activities/people → journal with sentence-starter prompts, `WardrobeView`), `Insights/` (calendar "year in pixels", mood/activity, mood/people, time-of-day, `WeeklySummaryView` with +3pt review), `Shop/`, `Settings/` (reminders, check-in customization, export, delete-all, badges, premium, about), `Onboarding/` (companion → notifications → premium upsell), `Components/` (`AssetImage`/`CompanionImage` with placeholder fallback, `PremiumFeatureGate.swift`: `PremiumOffer.features` (the only list of what premium includes), `PaywallPurchaseSection` shared by every paywall, `UpgradeSheet`, `OnboardingPremiumUpsell`), `Experiments/` (Insights card, experiments screen, new-experiment sheet, check-in prompt), `Settings/CrisisResourcesView`.
 - **Utilities/** `Constants` (points, streaks, notification copy, journal prompts), `AppLinks` (terms, privacy, crisis lines; `AppInfo.versionString`), `ColorPalette` (brand colors, `MoodletTheme` dimensions), `DateExtensions`, `MoodletError`.
@@ -71,9 +71,9 @@ Views (@Query, @Environment(\.modelContext)) → Services (plain classes, mostly
 |-------|-----------|
 | `MoodExperiment` (V3) | `title`, `sourceTagId?`, `startDate` (start of day), `lengthDays` (7/14), `endedAt?`, `doneDays`/`notDoneDays: [Date]` |
 | `MoodEntry` | `id`, `mood: Mood` (5-point), `emotionId?` (finer emotion, maps back to a `Mood`), `timestamp`, `note?` (journal), `activityTags: [String]`, `peopleTags: [String]`, `earnedPoints` |
-| `UserProfile` (singleton row) | points, current/longest streak, `lastLogDate`, `streakGraceUsed`, onboarding state, `notificationTimes`, `isPremium` (see Gotchas), unlocked accessory/background IDs, `unlockedSpecies`, `earnedBadges: [String: Date]`, `reviewedWeekStartDates` (V2), selected emotion/activity/people IDs, custom activities/people as encoded `Data` |
+| `UserProfile` (singleton row) | points, current/longest streak, `lastLogDate`, `streakGraceUsed`, onboarding state, `notificationTimes`, unlocked accessory/background IDs, `unlockedSpecies`, `earnedBadges: [String: Date]`, `reviewedWeekStartDates` (V2), selected emotion/activity/people IDs, custom activities/people as encoded `Data` |
 | `Companion` | name, `species` (cat, bear, bunny, frog, fox, penguin; cat is free), `pronouns`, `baseColor`, equipped accessories (to-many) and background |
-| `Accessory` / `Background` | name, `imageName`, category (accessory), point `price`, `isPremiumOnly`, `requiredStreakMilestone?` |
+| `Accessory` / `Background` | name, `imageName`, category (accessory), point `price`, `isPremiumOnly` (legacy field, unused: no catalogue item sets it and premium unlocks no cosmetics), `requiredStreakMilestone?` |
 
 **Schema versioning:** `SchemaV1` (1.0.0) → `SchemaV2` (2.0.0, adds `UserProfile.reviewedWeekStartDates`) → `SchemaV3` (3.0.0, drops the dead `UserProfile.isPremium`/`premiumExpirationDate`, adds `MoodExperiment`), all lightweight stages. Older versions hold **frozen nested copies** of each model; the **current** version (`SchemaV3`) lists the app's **top-level** classes (`Moodlet.UserProfile.self`, ...). If the current version lists nested copies, SwiftData registers those and every fetch of a top-level model crashes with "Failed to cast model" (V2 shipped in the repo that way and crashed on fresh install). To change a model: (1) paste full nested copies of today's top-level models into `SchemaV3` and point its `models` at them, (2) edit the top-level class, (3) add `SchemaV4` listing the top-level classes, (4) add a migration stage, (5) point `MoodletApp` at V4. Never edit a shipped version's nested copies. New models should avoid `@Attribute(.unique)` and give every property a default (CloudKit-ready), like `MoodExperiment`.
 
@@ -134,7 +134,7 @@ Assets.xcassets/
 1. **CloudKit is not live.** `ModelConfiguration(cloudKitDatabase: .automatic)` falls back to local-only because the target has no iCloud entitlement. Enabling the iCloud/CloudKit capability will likely make `ModelContainer` creation **fatalError on launch**: SwiftData+CloudKit forbids `@Attribute(.unique)` (used on every model's `id`), and requires every non-optional property to have a default value and every relationship to be optional. Fix the models (new schema version) before adding the entitlement, and test on a device with an iCloud account.
 2. **Premium = StoreKit only.** Read `StoreKitManager.shared.isPremium` everywhere. There is no premium flag in SwiftData or UserDefaults. Non-cat species show "Coming soon": there is no way to change species after onboarding and bear/bunny/frog have no art.
 3. **Paywall promises only what exists.** Add a perk to `PremiumOffer.features` only once it ships. The trial line comes from the product's introductory offer, so it disappears if App Store Connect has no trial.
-4. **Duplicate model definitions.** Top-level models and the nested `SchemaV2` copies must stay field-for-field identical, or migrations/queries break in confusing ways.
+4. **Every model in two lists.** A new `@Model` must be added to the current schema's `models` (`SchemaV3`) and to `DataService.deleteAllData()`, or it silently survives "Delete All Data". Trigger the reset only via `appState.isDeletingAllData = true`: `ContentView` swaps every screen for a progress view and deletes from there, because deleting a model a visible screen still shows crashes SwiftData ("backing data was detached"). Nested copies in older schema versions are frozen snapshots; never edit them.
 5. **Privacy manifest declares UserDefaults (CA92.1)** although app code no longer calls it directly; keep it if `@AppStorage` is added, and update the manifest and App Store label together if iCloud or any SDK is added.
 8. Mac/visionOS build settings (`ENABLE_APP_SANDBOX`, `MACOSX_DEPLOYMENT_TARGET`, `XROS_DEPLOYMENT_TARGET`) are template leftovers; `SUPPORTED_PLATFORMS` is iOS only.
 9. No crash reporting or analytics are integrated (PRD mentions TelemetryDeck as a possibility). Unknown — confirm with owner before adding any SDK, since it affects the privacy label.
