@@ -145,6 +145,9 @@ struct InsightsView: View {
                     // Mood Calendar (Year in Pixels)
                     MoodCalendarView(entries: entries, selectedMonth: $selectedMonth)
 
+                    // What changes your mood (premium experiments)
+                    MoodExperimentsCard()
+
                     // Mood Overview (Last 30 Days)
                     if !moodCounts.isEmpty {
                         moodOverviewSection
@@ -610,6 +613,7 @@ struct InsightEntryRow: View {
             MoodEntry.self,
             UserProfile.self,
             Accessory.self,
-            Background.self
+            Background.self,
+            MoodExperiment.self
         ], inMemory: true)
 }

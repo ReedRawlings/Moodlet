@@ -12,11 +12,23 @@ import StoreKit
 enum StoreProduct: String, CaseIterable {
     case premiumMonthly = "com.moodlet.premium.monthly"
     case premiumYearly = "com.moodlet.premium.yearly"
+    /// One-time, non-consumable purchase that unlocks premium forever.
+    case premiumLifetime = "com.moodlet.premium.lifetime"
 
     var displayName: String {
         switch self {
         case .premiumMonthly: return "Monthly"
         case .premiumYearly: return "Yearly"
+        case .premiumLifetime: return "Lifetime"
+        }
+    }
+
+    /// Display order on the paywall.
+    var sortOrder: Int {
+        switch self {
+        case .premiumYearly: return 0
+        case .premiumMonthly: return 1
+        case .premiumLifetime: return 2
         }
     }
 }
@@ -74,6 +86,10 @@ class StoreKitManager {
     private(set) var products: [Product] = []
     private(set) var purchasedProductIDs: Set<String> = []
     private(set) var subscriptionStatus: SubscriptionStatus = .notSubscribed
+    /// True when the lifetime unlock has been bought (and not refunded).
+    private(set) var hasLifetimeUnlock: Bool = false
+    /// True once entitlements have been checked at least once this launch.
+    private(set) var hasCheckedEntitlements: Bool = false
     private(set) var isLoading: Bool = false
     var errorMessage: String?
 
@@ -103,15 +119,10 @@ class StoreKitManager {
 
         do {
             let storeProducts = try await Product.products(for: productIds)
-            // Sort products: monthly, yearly, lifetime
+            // Sort products: yearly, monthly, lifetime
             products = storeProducts.sorted { product1, product2 in
-                let order: [String: Int] = [
-                    "monthly": 0,
-                    "yearly": 1,
-                    "lifetime": 2
-                ]
-                let order1 = order.first { product1.id.contains($0.key) }?.value ?? 3
-                let order2 = order.first { product2.id.contains($0.key) }?.value ?? 3
+                let order1 = StoreProduct(rawValue: product1.id)?.sortOrder ?? 99
+                let order2 = StoreProduct(rawValue: product2.id)?.sortOrder ?? 99
                 return order1 < order2
             }
             isLoading = false
@@ -182,36 +193,42 @@ class StoreKitManager {
     }
 
     // MARK: - Subscription Status
+    /// Recomputes premium from StoreKit's current entitlements.
+    /// StoreKit is the only source of truth for premium in the app.
     func updateSubscriptionStatus() async {
-        var foundActiveSubscription = false
+        var activeIDs: Set<String> = []
+        var newStatus: SubscriptionStatus = .notSubscribed
+        var lifetime = false
 
         for await result in Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result else {
+            guard case .verified(let transaction) = result,
+                  transaction.revocationDate == nil else {
                 continue
             }
 
-            // Check for active subscription
-            if transaction.productType == .autoRenewable {
-                if let expirationDate = transaction.expirationDate {
-                    if expirationDate > Date() {
-                        purchasedProductIDs.insert(transaction.productID)
-                        subscriptionStatus = .subscribed(
-                            expirationDate: expirationDate,
-                            productId: transaction.productID
-                        )
-                        foundActiveSubscription = true
-                    }
+            switch transaction.productType {
+            case .autoRenewable:
+                if let expirationDate = transaction.expirationDate, expirationDate > Date() {
+                    activeIDs.insert(transaction.productID)
+                    newStatus = .subscribed(
+                        expirationDate: expirationDate,
+                        productId: transaction.productID
+                    )
                 }
+            case .nonConsumable:
+                if transaction.productID == StoreProduct.premiumLifetime.rawValue {
+                    activeIDs.insert(transaction.productID)
+                    lifetime = true
+                }
+            default:
+                break
             }
         }
 
-        if !foundActiveSubscription {
-            purchasedProductIDs.removeAll()
-            subscriptionStatus = .notSubscribed
-        }
-
-        // Save subscription state
-        UserDefaults.standard.set(subscriptionStatus.isActive, forKey: "isPremiumUser")
+        purchasedProductIDs = activeIDs
+        subscriptionStatus = newStatus
+        hasLifetimeUnlock = lifetime
+        hasCheckedEntitlements = true
     }
 
     // MARK: - Transaction Listener
@@ -258,8 +275,13 @@ class StoreKitManager {
         product(for: .premiumYearly)
     }
 
+    var lifetimeProduct: Product? {
+        product(for: .premiumLifetime)
+    }
+
+    /// Premium is active with a current subscription or the lifetime unlock.
     var isPremium: Bool {
-        subscriptionStatus.isActive
+        hasLifetimeUnlock || subscriptionStatus.isActive
     }
 
     // MARK: - Price Formatting
@@ -320,6 +342,9 @@ extension StoreKitManager {
     }
 
     var statusDescription: String {
+        if hasLifetimeUnlock {
+            return "Premium Lifetime"
+        }
         switch subscriptionStatus {
         case .notSubscribed:
             return "Not subscribed"

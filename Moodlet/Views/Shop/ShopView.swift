@@ -15,7 +15,6 @@ struct ShopView: View {
     @State private var selectedCategory: ShopCategory = .accessories
     @State private var selectedAccessoryCategory: AccessoryCategory?
     @State private var selectedItem: ShopItem?
-
     private var userProfile: UserProfile? {
         userProfiles.first
     }
@@ -78,20 +77,6 @@ struct ShopView: View {
 
             Spacer()
 
-            if userProfile?.isPremium == false {
-                Button {
-                    // Show premium upsell
-                } label: {
-                    Text("Go Premium")
-                        .font(.caption)
-                        .fontWeight(.semibold)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.moodletAccent)
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                }
-            }
         }
         .padding()
         .background(Color.moodletSurface)
@@ -174,7 +159,7 @@ struct ShopView: View {
 
     private var speciesSection: some View {
         VStack(alignment: .leading, spacing: MoodletTheme.spacing) {
-            Text("Unlock new Moodlet species!")
+            Text("More Moodlet species are on the way.")
                 .font(.subheadline)
                 .foregroundStyle(Color.moodletTextSecondary)
 
@@ -271,7 +256,7 @@ struct AccessoryGridView: View {
                 AccessoryItemCard(
                     accessory: accessory,
                     isOwned: userProfile?.hasUnlockedAccessory(accessory.id) ?? false,
-                    isPremiumUser: userProfile?.isPremium ?? false
+                    isPremiumUser: StoreKitManager.shared.isPremium
                 ) {
                     onSelect(accessory)
                 }
@@ -298,7 +283,7 @@ struct BackgroundGridView: View {
                 BackgroundItemCard(
                     background: background,
                     isOwned: userProfile?.hasUnlockedBackground(background.id) ?? false,
-                    isPremiumUser: userProfile?.isPremium ?? false
+                    isPremiumUser: StoreKitManager.shared.isPremium
                 ) {
                     onSelect(background)
                 }
@@ -497,7 +482,10 @@ struct SpeciesCard: View {
                     .font(.caption)
                     .foregroundStyle(Color.moodletPrimary)
             } else if isPremium {
-                Text("Premium")
+                // Extra species can't be unlocked yet (no way to switch
+                // species after onboarding, and some art is unfinished),
+                // so don't label them as a premium perk.
+                Text("Coming soon")
                     .font(.caption)
                     .foregroundStyle(Color.moodletAccent)
             } else {
@@ -740,6 +728,7 @@ struct ItemDetailSheet: View {
             MoodEntry.self,
             UserProfile.self,
             Accessory.self,
-            Background.self
+            Background.self,
+            MoodExperiment.self
         ], inMemory: true)
 }

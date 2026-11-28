@@ -411,7 +411,7 @@ struct SpeciesSelectionCard: View {
                     .foregroundStyle(isLocked ? Color.moodletTextTertiary : Color.moodletTextPrimary)
 
                 if isLocked {
-                    Text("Premium")
+                    Text("Coming soon")
                         .font(.caption2)
                         .foregroundStyle(Color.moodletAccent)
                 }
@@ -466,6 +466,7 @@ struct OnboardingNotificationTimeRow: View {
             MoodEntry.self,
             UserProfile.self,
             Accessory.self,
-            Background.self
+            Background.self,
+            MoodExperiment.self
         ], inMemory: true)
 }

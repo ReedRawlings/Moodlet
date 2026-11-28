@@ -93,6 +93,7 @@ struct MainTabView: View {
             MoodEntry.self,
             UserProfile.self,
             Accessory.self,
-            Background.self
+            Background.self,
+            MoodExperiment.self
         ], inMemory: true)
 }

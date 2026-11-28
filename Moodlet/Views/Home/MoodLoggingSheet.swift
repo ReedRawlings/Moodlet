@@ -58,6 +58,7 @@ struct MoodLoggingSheet: View {
     @Query private var userProfiles: [UserProfile]
     @Query private var moodEntries: [MoodEntry]
     @Query private var companions: [Companion]
+    @Query(sort: \MoodExperiment.startDate, order: .reverse) private var experiments: [MoodExperiment]
 
     var preSelectedEmotion: EmotionOption?
     var dismiss: () -> Void
@@ -69,6 +70,7 @@ struct MoodLoggingSheet: View {
     @State private var currentStep: LoggingStep = .moodAndActivities
     @State private var journalPrompts: [String] = JournalPrompts.randomPrompts(count: 2)
     @State private var hasAppliedPreSelection = false
+    @State private var experimentAnswer: Bool?
 
     private var userProfile: UserProfile? {
         userProfiles.first
@@ -80,6 +82,12 @@ struct MoodLoggingSheet: View {
 
     private let badgeService = BadgeService()
     private let streakService = StreakService()
+
+    /// The running experiment, if the user has premium.
+    private var runningExperiment: MoodExperiment? {
+        guard StoreKitManager.shared.isPremium else { return nil }
+        return experiments.first { $0.isRunning() }
+    }
 
     // Get filtered emotions based on user preferences
     private var availableEmotions: [EmotionOption] {
@@ -140,6 +148,7 @@ struct MoodLoggingSheet: View {
         }
         .onAppear {
             applyPreSelectedEmotion()
+            experimentAnswer = runningExperiment?.answer(for: Date())
         }
     }
 
@@ -267,6 +276,11 @@ struct MoodLoggingSheet: View {
                         }
                     }
                 }
+            }
+
+            // Experiment question (premium, only while one is running)
+            if let experiment = runningExperiment {
+                ExperimentCheckInPrompt(experiment: experiment, answer: $experimentAnswer)
             }
         }
     }
@@ -396,6 +410,10 @@ struct MoodLoggingSheet: View {
         )
 
         modelContext.insert(entry)
+
+        if let experiment = runningExperiment, let answer = experimentAnswer {
+            experiment.setAnswer(answer, for: Date())
+        }
 
         // Update points and streak
         if let profile = userProfile {
@@ -608,6 +626,7 @@ struct FlowLayout: Layout {
             MoodEntry.self,
             UserProfile.self,
             Accessory.self,
-            Background.self
+            Background.self,
+            MoodExperiment.self
         ], inMemory: true)
 }

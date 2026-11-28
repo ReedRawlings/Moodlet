@@ -12,7 +12,7 @@ struct MoodletApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var sharedModelContainer: ModelContainer = {
-        let schema = Schema(versionedSchema: SchemaV2.self)
+        let schema = Schema(versionedSchema: SchemaV3.self)
 
         let modelConfiguration = ModelConfiguration(
             schema: schema,

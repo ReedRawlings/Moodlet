@@ -18,8 +18,6 @@ final class UserProfile {
     var onboardingStep: Int
     var notificationTimes: [Date]
     var notificationsEnabled: Bool
-    var isPremium: Bool
-    var premiumExpirationDate: Date?
 
     var unlockedAccessoryIDs: [UUID]
     var unlockedBackgroundIDs: [UUID]
@@ -66,8 +64,6 @@ final class UserProfile {
         self.onboardingStep = 0
         self.notificationTimes = []
         self.notificationsEnabled = false
-        self.isPremium = false
-        self.premiumExpirationDate = nil
         self.unlockedAccessoryIDs = []
         self.unlockedBackgroundIDs = []
         self.unlockedSpecies = [CompanionSpecies.cat.rawValue]

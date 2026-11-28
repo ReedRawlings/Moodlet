@@ -17,6 +17,8 @@ struct SettingsView: View {
     @State private var showingCompanionCustomization = false
     @State private var showingAbout = false
 
+    private var storeManager = StoreKitManager.shared
+
     private var userProfile: UserProfile? {
         userProfiles.first
     }
@@ -106,6 +108,16 @@ struct SettingsView: View {
                 // Support Section
                 Section {
                     NavigationLink {
+                        CrisisResourcesView()
+                    } label: {
+                        SettingsRow(
+                            icon: "heart.text.square.fill",
+                            iconColor: .red,
+                            title: "Get Help Now"
+                        )
+                    }
+
+                    NavigationLink {
                         AboutView()
                     } label: {
                         SettingsRow(
@@ -115,7 +127,7 @@ struct SettingsView: View {
                         )
                     }
 
-                    Link(destination: URL(string: "https://example.com/privacy")!) {
+                    Link(destination: AppLinks.privacy) {
                         SettingsRow(
                             icon: "hand.raised.fill",
                             iconColor: .purple,
@@ -124,11 +136,11 @@ struct SettingsView: View {
                         )
                     }
 
-                    Link(destination: URL(string: "https://example.com/terms")!) {
+                    Link(destination: AppLinks.terms) {
                         SettingsRow(
                             icon: "doc.text.fill",
                             iconColor: .purple,
-                            title: "Terms of Service",
+                            title: "Terms of Use",
                             showChevron: false
                         )
                     }
@@ -142,7 +154,7 @@ struct SettingsView: View {
                         Text("Version")
                             .foregroundStyle(Color.moodletTextPrimary)
                         Spacer()
-                        Text("1.0.0")
+                        Text(AppInfo.versionString)
                             .foregroundStyle(Color.moodletTextSecondary)
                     }
                 }
@@ -225,9 +237,9 @@ struct SettingsView: View {
                         .fontWeight(.medium)
                         .foregroundStyle(Color.moodletTextPrimary)
 
-                    Text(userProfile?.isPremium == true ? "Active" : "Unlock all features")
+                    Text(storeManager.isPremium ? "Active" : "Mood experiments")
                         .font(.caption)
-                        .foregroundStyle(userProfile?.isPremium == true ? Color.moodletPrimary : Color.moodletTextSecondary)
+                        .foregroundStyle(storeManager.isPremium ? Color.moodletPrimary : Color.moodletTextSecondary)
                 }
             }
         }
@@ -809,7 +821,7 @@ struct AboutView: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.moodletTextSecondary)
 
-                    Text("Version 1.0.0")
+                    Text("Version \(AppInfo.versionString)")
                         .font(.caption)
                         .foregroundStyle(Color.moodletTextTertiary)
                 }
@@ -894,27 +906,15 @@ struct CompanionCustomizationView: View {
 // MARK: - Premium View
 
 struct PremiumView: View {
-    @Environment(\.dismiss) private var dismiss
     private var storeManager = StoreKitManager.shared
-    @State private var selectedProductId: String?
-    @State private var isPurchasing: Bool = false
-    @State private var showError: Bool = false
-    @State private var errorMessage: String = ""
 
     var body: some View {
         ScrollView {
             VStack(spacing: MoodletTheme.largeSpacing) {
-                // Header
                 VStack(spacing: MoodletTheme.spacing) {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 50))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.moodletPrimary, .moodletAccent],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
+                    Image(systemName: "flask.fill")
+                        .font(.system(size: 44))
+                        .foregroundStyle(Color.moodletPrimary)
 
                     Text("Moodlet Premium")
                         .font(.title)
@@ -925,89 +925,34 @@ struct PremiumView: View {
                             .font(.subheadline)
                             .foregroundStyle(Color.moodletPrimary)
 
-                        if let expiration = storeManager.formattedExpirationDate() {
-                            Text("Renews \(expiration)")
+                        if !storeManager.hasLifetimeUnlock,
+                           let expiration = storeManager.formattedExpirationDate() {
+                            Text("Renews or ends \(expiration)")
                                 .font(.caption)
                                 .foregroundStyle(Color.moodletTextSecondary)
                         }
                     } else {
-                        Text("Unlock the full experience")
+                        Text("Find out what changes your mood, one small experiment at a time.")
                             .font(.subheadline)
                             .foregroundStyle(Color.moodletTextSecondary)
+                            .multilineTextAlignment(.center)
                     }
                 }
 
-                // Features
-                VStack(alignment: .leading, spacing: MoodletTheme.spacing) {
-                    SettingsPremiumFeatureRow(icon: "pawprint.fill", text: "All 6 Moodlet species")
-                    SettingsPremiumFeatureRow(icon: "paintpalette.fill", text: "100+ exclusive accessories")
-                    SettingsPremiumFeatureRow(icon: "sparkles", text: "Seasonal exclusive items")
-                    SettingsPremiumFeatureRow(icon: "chart.xyaxis.line", text: "Advanced insights & patterns")
-                    SettingsPremiumFeatureRow(icon: "icloud.fill", text: "iCloud backup & sync")
-                }
-                .padding()
-                .background(Color.moodletSurface)
-                .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.cornerRadius))
+                PremiumFeatureList()
 
-                if !storeManager.isPremium {
-                    // Plan Selection
-                    VStack(spacing: MoodletTheme.smallSpacing) {
-                        if let yearly = storeManager.yearlyProduct {
-                            UpgradePlanOption(
-                                product: yearly,
-                                isSelected: selectedProductId == yearly.id,
-                                badge: "Save 50%",
-                                subtitle: storeManager.formattedPricePerMonth(for: yearly).map { "\($0)/month" },
-                                onTap: { selectedProductId = yearly.id }
-                            )
-                        }
-
-                        if let monthly = storeManager.monthlyProduct {
-                            UpgradePlanOption(
-                                product: monthly,
-                                isSelected: selectedProductId == monthly.id,
-                                badge: nil,
-                                subtitle: nil,
-                                onTap: { selectedProductId = monthly.id }
-                            )
-                        }
+                if storeManager.isPremium {
+                    if !storeManager.hasLifetimeUnlock {
+                        Link("Manage Subscription", destination: AppLinks.manageSubscriptions)
+                            .font(.subheadline.weight(.semibold))
                     }
-
-                    // Subscribe Button
-                    Button {
-                        purchase()
-                    } label: {
-                        HStack {
-                            if isPurchasing || storeManager.isLoading {
-                                ProgressView()
-                                    .tint(.white)
-                            } else {
-                                Text("Subscribe")
-                                    .fontWeight(.semibold)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.moodletPrimary)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: MoodletTheme.cornerRadius))
+                    HStack(spacing: 16) {
+                        Link("Terms of Use", destination: AppLinks.terms)
+                        Link("Privacy Policy", destination: AppLinks.privacy)
                     }
-                    .disabled(selectedProductId == nil || isPurchasing || storeManager.isLoading)
-
-                    // Restore
-                    Button("Restore Purchases") {
-                        Task {
-                            await storeManager.restorePurchases()
-                        }
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(Color.moodletPrimary)
-
-                    // Legal
-                    Text("Payment will be charged to your Apple ID account. Subscription automatically renews unless canceled at least 24 hours before the end of the current period.")
-                        .font(.caption2)
-                        .foregroundStyle(Color.moodletTextTertiary)
-                        .multilineTextAlignment(.center)
+                    .font(.caption)
+                } else {
+                    PaywallPurchaseSection()
                 }
             }
             .padding()
@@ -1015,54 +960,6 @@ struct PremiumView: View {
         .background(Color.moodletBackground)
         .navigationTitle("Premium")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            if let yearly = storeManager.yearlyProduct {
-                selectedProductId = yearly.id
-            }
-        }
-        .alert("Error", isPresented: $showError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorMessage)
-        }
-    }
-
-    private func purchase() {
-        guard let productId = selectedProductId,
-              let product = storeManager.products.first(where: { $0.id == productId }) else {
-            return
-        }
-
-        Task {
-            isPurchasing = true
-            do {
-                _ = try await storeManager.purchase(product)
-                isPurchasing = false
-            } catch StoreError.userCancelled {
-                isPurchasing = false
-            } catch {
-                isPurchasing = false
-                errorMessage = error.localizedDescription
-                showError = true
-            }
-        }
-    }
-}
-
-struct SettingsPremiumFeatureRow: View {
-    let icon: String
-    let text: String
-
-    var body: some View {
-        HStack(spacing: MoodletTheme.spacing) {
-            Image(systemName: icon)
-                .foregroundStyle(Color.moodletPrimary)
-                .frame(width: 24)
-
-            Text(text)
-                .font(.subheadline)
-                .foregroundStyle(Color.moodletTextPrimary)
-        }
     }
 }
 
@@ -1073,6 +970,7 @@ struct SettingsPremiumFeatureRow: View {
             MoodEntry.self,
             UserProfile.self,
             Accessory.self,
-            Background.self
+            Background.self,
+            MoodExperiment.self
         ], inMemory: true)
 }

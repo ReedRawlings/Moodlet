@@ -300,3 +300,30 @@ enum SchemaV2: VersionedSchema {
         }
     }
 }
+
+// MARK: - Schema V3 (current)
+// Removes the unused UserProfile.isPremium / premiumExpirationDate (StoreKit is
+// the only source of premium) and adds MoodExperiment.
+//
+// The CURRENT version must list the app's real top-level model classes, not
+// nested copies. If it lists nested copies, SwiftData registers those classes
+// and every fetch of the top-level type crashes with "Failed to cast model".
+// (V2 did this and crashed on a fresh install.) Older versions keep frozen
+// nested copies for migration. When you add SchemaV4: first paste full copies
+// of today's top-level models into this enum and point `models` at them, then
+// change the top-level classes and make SchemaV4 list the top-level classes.
+
+enum SchemaV3: VersionedSchema {
+    static var versionIdentifier = Schema.Version(3, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [
+            Moodlet.UserProfile.self,
+            Moodlet.Companion.self,
+            Moodlet.MoodEntry.self,
+            Moodlet.Accessory.self,
+            Moodlet.Background.self,
+            Moodlet.MoodExperiment.self
+        ]
+    }
+}

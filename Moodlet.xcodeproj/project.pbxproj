@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		7423C7E72EF2739A00E92CA7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7423C7C02EF2739A00E92CA7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7423C7C72EF2739A00E92CA7;
+			remoteInfo = Moodlet;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		7423C7C82EF2739A00E92CA7 /* Moodlet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Moodlet.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7423C7E12EF2739A00E92CA7 /* MoodletTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MoodletTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,9 +27,21 @@
 			path = Moodlet;
 			sourceTree = "<group>";
 		};
+		7423C7E22EF2739A00E92CA7 /* MoodletTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MoodletTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		7423C7E32EF2739A00E92CA7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7423C7C52EF2739A00E92CA7 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -33,6 +56,7 @@
 			isa = PBXGroup;
 			children = (
 				7423C7CA2EF2739A00E92CA7 /* Moodlet */,
+				7423C7E22EF2739A00E92CA7 /* MoodletTests */,
 				7423C7C92EF2739A00E92CA7 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				7423C7C82EF2739A00E92CA7 /* Moodlet.app */,
+				7423C7E12EF2739A00E92CA7 /* MoodletTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,6 +73,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		7423C7E62EF2739A00E92CA7 /* MoodletTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7423C7EB2EF2739A00E92CA7 /* Build configuration list for PBXNativeTarget "MoodletTests" */;
+			buildPhases = (
+				7423C7E52EF2739A00E92CA7 /* Sources */,
+				7423C7E32EF2739A00E92CA7 /* Frameworks */,
+				7423C7E42EF2739A00E92CA7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7423C7E82EF2739A00E92CA7 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7423C7E22EF2739A00E92CA7 /* MoodletTests */,
+			);
+			name = MoodletTests;
+			packageProductDependencies = (
+			);
+			productName = MoodletTests;
+			productReference = 7423C7E12EF2739A00E92CA7 /* MoodletTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		7423C7C72EF2739A00E92CA7 /* Moodlet */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7423C7D52EF2739B00E92CA7 /* Build configuration list for PBXNativeTarget "Moodlet" */;
@@ -83,6 +131,10 @@
 					7423C7C72EF2739A00E92CA7 = {
 						CreatedOnToolsVersion = 26.1.1;
 					};
+					7423C7E62EF2739A00E92CA7 = {
+						CreatedOnToolsVersion = 26.1.1;
+						TestTargetID = 7423C7C72EF2739A00E92CA7;
+					};
 				};
 			};
 			buildConfigurationList = 7423C7C32EF2739A00E92CA7 /* Build configuration list for PBXProject "Moodlet" */;
@@ -100,11 +152,19 @@
 			projectRoot = "";
 			targets = (
 				7423C7C72EF2739A00E92CA7 /* Moodlet */,
+				7423C7E62EF2739A00E92CA7 /* MoodletTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		7423C7E42EF2739A00E92CA7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7423C7C62EF2739A00E92CA7 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -115,6 +175,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		7423C7E52EF2739A00E92CA7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7423C7C42EF2739A00E92CA7 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -123,6 +190,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7423C7E82EF2739A00E92CA7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7423C7C72EF2739A00E92CA7 /* Moodlet */;
+			targetProxy = 7423C7E72EF2739A00E92CA7 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		7423C7D32EF2739B00E92CA7 /* Debug */ = {
@@ -331,6 +406,52 @@
 			};
 			name = Release;
 		};
+		7423C7E92EF2739A00E92CA7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6N75SAQ2KX;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Future-Selves.MoodletTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Moodlet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Moodlet";
+			};
+			name = Debug;
+		};
+		7423C7EA2EF2739A00E92CA7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6N75SAQ2KX;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "Future-Selves.MoodletTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Moodlet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Moodlet";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -348,6 +469,15 @@
 			buildConfigurations = (
 				7423C7D62EF2739B00E92CA7 /* Debug */,
 				7423C7D72EF2739B00E92CA7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7423C7EB2EF2739A00E92CA7 /* Build configuration list for PBXNativeTarget "MoodletTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7423C7E92EF2739A00E92CA7 /* Debug */,
+				7423C7EA2EF2739A00E92CA7 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
