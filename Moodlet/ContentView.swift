@@ -47,6 +47,9 @@ struct ContentView: View {
         service.configure(with: modelContext)
         do {
             try service.deleteAllData()
+            // The reminder times were deleted with the profile, so stop the
+            // reminders already scheduled; onboarding asks again.
+            DependencyContainer.shared.notificationService.cancelAllNotifications()
             appState.selectedTab = .home
         } catch {
             appState.deleteAllDataError = error.localizedDescription
